@@ -8,11 +8,21 @@ struct ProfileSelectionView: View {
     @Environment(\.dismiss) var dismiss
     
     var onProfileSelected: ((User) -> Void)?
+
+    static func availableProfiles(firebaseUsers: [User], localUsers: [User]) -> [User] {
+        let firebaseIds = Set(firebaseUsers.map { $0.id })
+        return firebaseUsers + localUsers.filter { !firebaseIds.contains($0.id) }
+    }
+
+    private var availableProfiles: [User] {
+        Self.availableProfiles(firebaseUsers: firebaseUserManager.users, localUsers: userManager.users)
+    }
+
     
     var body: some View {
         NavigationView {
             ZStack {
-                if firebaseUserManager.users.isEmpty && userManager.users.isEmpty {
+                if availableProfiles.isEmpty {
                     emptyStateView
                 } else {
                     userListView
@@ -79,8 +89,8 @@ struct ProfileSelectionView: View {
     
     private var userListView: some View {
         List {
-            // Show Firebase users
-            ForEach(firebaseUserManager.users) { user in
+            // Show cloud profiles and saved local profiles without duplicate IDs.
+            ForEach(availableProfiles) { user in
                 ProfileRow(
                     user: user,
                     isSelected: firebaseUserManager.currentUser?.id == user.id,

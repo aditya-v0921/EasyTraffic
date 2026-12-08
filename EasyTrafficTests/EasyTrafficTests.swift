@@ -225,6 +225,24 @@ final class EasyTrafficTests: XCTestCase {
         XCTAssertNil(detector.stopDuration)
     }
 
+    func testAvailableProfilesIncludesLocalOnlyUsers() {
+        let saved = User(name: "Saved")
+        let profiles = ProfileSelectionView.availableProfiles(firebaseUsers: [], localUsers: [saved])
+        XCTAssertEqual(profiles.map { $0.id }, [saved.id])
+    }
+
+    func testAvailableProfilesPrefersFirebaseCopyAndKeepsLocalOnlyUsers() {
+        let id = UUID()
+        let cloud = User(id: id, name: "Updated")
+        let cached = User(id: id, name: "Old")
+        let local = User(name: "Local")
+        let profiles = ProfileSelectionView.availableProfiles(
+            firebaseUsers: [cloud], localUsers: [cached, local]
+        )
+        XCTAssertEqual(profiles.map { $0.id }, [id, local.id])
+        XCTAssertEqual(profiles.first?.name, "Updated")
+    }
+
     func testExample() throws {
   
     }
