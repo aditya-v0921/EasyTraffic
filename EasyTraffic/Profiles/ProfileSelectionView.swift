@@ -114,7 +114,7 @@ struct ProfileSelectionView: View {
     private func selectUser(_ user: User) {
         // Set in both managers for now
         firebaseUserManager.currentUser = user
-        userManager.currentUser = user
+        userManager.setCurrentUser(user)
         
         onProfileSelected?(user)
         
