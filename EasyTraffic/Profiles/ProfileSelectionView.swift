@@ -131,10 +131,21 @@ struct ProfileSelectionView: View {
         }
     }
     
-    private func deleteUser(_ user: User) {
+    func deleteUser(_ user: User) {
+        guard firebaseUserManager.users.contains(where: { $0.id == user.id }) else {
+            userManager.deleteUser(user)
+            if firebaseUserManager.currentUser?.id == user.id {
+                firebaseUserManager.currentUser = nil
+            }
+            return
+        }
+
         Task {
             do {
                 try await firebaseUserManager.deleteUser(user)
+                await MainActor.run {
+                    userManager.deleteUser(user)
+                }
             } catch {
                 print("Failed to delete user:", error)
             }

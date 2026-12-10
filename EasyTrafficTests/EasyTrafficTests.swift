@@ -243,6 +243,33 @@ final class EasyTrafficTests: XCTestCase {
         XCTAssertEqual(profiles.first?.name, "Updated")
     }
 
+    @MainActor
+    func testDeletingLocalOnlyProfileRemovesSavedCopy() throws {
+        let manager = UserManager.shared
+        let previousUsers = manager.users
+        let previousCurrentUser = manager.currentUser
+        let defaults = UserDefaults.standard
+        let savedUsers = defaults.object(forKey: "saved_users")
+        let savedSelection = defaults.object(forKey: "current_user_id")
+        defer {
+            manager.users = previousUsers
+            manager.currentUser = previousCurrentUser
+            defaults.set(savedUsers, forKey: "saved_users")
+            defaults.set(savedSelection, forKey: "current_user_id")
+        }
+        let local = manager.createUser(name: "Local deletion test")
+        XCTAssertNotNil(manager.getUser(by: local.id))
+
+        ProfileSelectionView().deleteUser(local)
+
+        XCTAssertNil(manager.getUser(by: local.id))
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let data = try XCTUnwrap(defaults.data(forKey: "saved_users"))
+        let persisted = try decoder.decode([User].self, from: data)
+        XCTAssertFalse(persisted.contains { $0.id == local.id })
+    }
+
     func testExample() throws {
   
     }
