@@ -72,13 +72,39 @@ class UserManager: ObservableObject {
         return users.first { $0.id == id }
     }
     
+    // Local JSON excludes the Firestore-only DocumentID property wrapper.
+    struct StoredUser: Codable {
+        let id: UUID
+        let name: String
+        let email: String?
+        let createdAt: Date
+        let lastActive: Date
+        let role: UserRole
+        let familyId: UUID?
+
+        init(_ user: User) {
+            id = user.id
+            name = user.name
+            email = user.email
+            createdAt = user.createdAt
+            lastActive = user.lastActive
+            role = user.role
+            familyId = user.familyId
+        }
+
+        var user: User {
+            User(id: id, name: name, email: email, role: role, familyId: familyId,
+                 createdAt: createdAt, lastActive: lastActive)
+        }
+    }
+
     // MARK: - Persistence
     
     private func saveUsers() {
         do {
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
-            let data = try encoder.encode(users)
+            let data = try encoder.encode(users.map(StoredUser.init))
             UserDefaults.standard.set(data, forKey: usersKey)
         } catch {
             print("Failed to save users:", error)
@@ -94,7 +120,7 @@ class UserManager: ObservableObject {
         do {
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .iso8601
-            users = try decoder.decode([User].self, from: data)
+            users = try decoder.decode([StoredUser].self, from: data).map { $0.user }
             print("Loaded \(users.count) users")
         } catch {
             print("Failed to load users:", error)

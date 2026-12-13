@@ -266,8 +266,31 @@ final class EasyTrafficTests: XCTestCase {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let data = try XCTUnwrap(defaults.data(forKey: "saved_users"))
-        let persisted = try decoder.decode([User].self, from: data)
+        let persisted = try decoder.decode([UserManager.StoredUser].self, from: data).map { $0.user }
         XCTAssertFalse(persisted.contains { $0.id == local.id })
+    }
+
+    func testLocalUserRoundTripPreservesProfileFields() throws {
+        let created = Date(timeIntervalSince1970: 1000)
+        let active = Date(timeIntervalSince1970: 2000)
+        let family = UUID()
+        var user = User(name: "Saved", email: "saved@example.com", role: .child,
+                        familyId: family, createdAt: created, lastActive: active)
+        user.documentId = "firestore-document"
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let data = try encoder.encode(UserManager.StoredUser(user))
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let restored = try decoder.decode(UserManager.StoredUser.self, from: data).user
+        XCTAssertEqual(restored.id, user.id)
+        XCTAssertEqual(restored.name, user.name)
+        XCTAssertEqual(restored.email, user.email)
+        XCTAssertEqual(restored.role, .child)
+        XCTAssertEqual(restored.familyId, family)
+        XCTAssertEqual(restored.createdAt, created)
+        XCTAssertEqual(restored.lastActive, active)
+        XCTAssertNil(restored.documentId)
     }
 
     func testExample() throws {

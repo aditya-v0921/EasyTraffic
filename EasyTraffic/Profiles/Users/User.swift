@@ -18,12 +18,12 @@ struct User: Codable, Identifiable, Equatable {
     var role: UserRole
     var familyId: UUID? // Which family this user belongs to
     
-    init(id: UUID = UUID(), name: String, email: String? = nil, role: UserRole = .parent, familyId: UUID? = nil) {
+    init(id: UUID = UUID(), name: String, email: String? = nil, role: UserRole = .parent, familyId: UUID? = nil, createdAt: Date = Date(), lastActive: Date? = nil) {
         self.id = id
         self.name = name
         self.email = email
-        self.createdAt = Date()
-        self.lastActive = Date()
+        self.createdAt = createdAt
+        self.lastActive = lastActive ?? createdAt
         self.role = role
         self.familyId = familyId
     }
