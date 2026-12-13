@@ -270,6 +270,36 @@ final class EasyTrafficTests: XCTestCase {
         XCTAssertFalse(persisted.contains { $0.id == local.id })
     }
 
+    @MainActor
+    func testEditingLocalOnlyProfilePersistsChanges() async throws {
+        let manager = UserManager.shared
+        let previousUsers = manager.users
+        let previousCurrentUser = manager.currentUser
+        let defaults = UserDefaults.standard
+        let savedUsers = defaults.object(forKey: "saved_users")
+        let savedSelection = defaults.object(forKey: "current_user_id")
+        defer {
+            manager.users = previousUsers
+            manager.currentUser = previousCurrentUser
+            defaults.set(savedUsers, forKey: "saved_users")
+            defaults.set(savedSelection, forKey: "current_user_id")
+        }
+        var local = manager.createUser(name: "Before")
+        local.name = "After"
+        local.email = "local@example.com"
+
+        try await AddEditUserView(mode: .edit(local)).updateProfile(local)
+
+        XCTAssertEqual(manager.getUser(by: local.id)?.name, "After")
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let data = try XCTUnwrap(defaults.data(forKey: "saved_users"))
+        let persisted = try decoder.decode([UserManager.StoredUser].self, from: data).map { $0.user }
+        let edited = try XCTUnwrap(persisted.first { $0.id == local.id })
+        XCTAssertEqual(edited.name, "After")
+        XCTAssertEqual(edited.email, "local@example.com")
+    }
+
     func testLocalUserRoundTripPreservesProfileFields() throws {
         let created = Date(timeIntervalSince1970: 1000)
         let active = Date(timeIntervalSince1970: 2000)

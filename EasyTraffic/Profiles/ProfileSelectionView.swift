@@ -401,7 +401,7 @@ struct AddEditUserView: View {
                     var updatedUser = user
                     updatedUser.name = trimmedName
                     updatedUser.email = finalEmail
-                    try await FirebaseUserManager.shared.updateUser(updatedUser)
+                    try await updateProfile(updatedUser)
                 }
                 
                 DispatchQueue.main.async {
@@ -416,6 +416,14 @@ struct AddEditUserView: View {
         }
     }
     
+    @MainActor
+    func updateProfile(_ user: User) async throws {
+        if FirebaseUserManager.shared.users.contains(where: { $0.id == user.id }) {
+            try await FirebaseUserManager.shared.updateUser(user)
+        }
+        userManager.updateUser(user)
+    }
+
     private func generateTemporaryPassword() -> String {
         // Generate a random password or let user set it
         return UUID().uuidString.prefix(8) + "Aa1!"
