@@ -63,6 +63,9 @@ class UserManager: ObservableObject {
         var updatedUser = user
         updatedUser.updateLastActive()
         
+        if !users.contains(where: { $0.id == updatedUser.id }) {
+            users.append(updatedUser)
+        }
         currentUser = updatedUser
         updateUser(updatedUser)
         saveCurrentUser()

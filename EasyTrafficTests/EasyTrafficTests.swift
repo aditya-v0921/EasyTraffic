@@ -323,6 +323,35 @@ final class EasyTrafficTests: XCTestCase {
         XCTAssertNil(restored.documentId)
     }
 
+    @MainActor
+    func testSelectingUncachedProfileSavesProfileAndSelection() throws {
+        let manager = UserManager.shared
+        let previousUsers = manager.users
+        let previousCurrentUser = manager.currentUser
+        let defaults = UserDefaults.standard
+        let savedUsers = defaults.object(forKey: "saved_users")
+        let savedSelection = defaults.object(forKey: "current_user_id")
+        defer {
+            manager.users = previousUsers
+            manager.currentUser = previousCurrentUser
+            defaults.set(savedUsers, forKey: "saved_users")
+            defaults.set(savedSelection, forKey: "current_user_id")
+        }
+        let cloud = User(name: "Cloud profile")
+        manager.setCurrentUser(cloud)
+        manager.setCurrentUser(cloud)
+
+        XCTAssertEqual(manager.users.filter { $0.id == cloud.id }.count, 1)
+        XCTAssertEqual(manager.currentUser?.id, cloud.id)
+        XCTAssertEqual(defaults.string(forKey: "current_user_id"), cloud.id.uuidString)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let data = try XCTUnwrap(defaults.data(forKey: "saved_users"))
+        let profiles = try decoder.decode([UserManager.StoredUser].self, from: data)
+        XCTAssertEqual(profiles.filter { $0.id == cloud.id }.count, 1)
+        XCTAssertEqual(profiles.first { $0.id == cloud.id }?.name, cloud.name)
+    }
+
     func testExample() throws {
   
     }
